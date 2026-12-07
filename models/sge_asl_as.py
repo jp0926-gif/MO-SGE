@@ -353,8 +353,8 @@ def hurdle3_quantile_loss_soft(outputs, target_last_log, th1_log, th2_log, quant
     gate1: p_low = P(low)
     gate2: p_high_cond = P(high | not-low)   ✅ high positive
 
-    reg_p  : 예측확률 기반 soft mixing
-    reg_true: 정답구간 기반 mixing
+    reg_p  : soft mixing weighted by predicted gate probabilities
+    reg_true: mixing weighted by observed stage membership
     reg = (1-beta)*reg_p + beta*reg_true
     """
     logit_low = outputs['logit_low'][:, -1:, :]
