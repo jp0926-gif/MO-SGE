@@ -343,7 +343,7 @@ def make_class_weights_h7(yy_train, flags_train_seq, th1_log, th2_log, mode='sqr
 
 def mtl_reg_cls_loss(outputs, target_last_log, th1_log, th2_log, quantiles, lambda_cls=1.0, lambda_reg=1.0, class_weights=None):
     """
-    일반 MTL:
+    Multi-task loss:
     - regression: quantile loss
     - classification: 3-class cross entropy
       0: <1000
