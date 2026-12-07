@@ -1,57 +1,70 @@
 # MO-SGE
 
-Model definitions and SHAP analysis components for **Management-Oriented Stage-Guided Experts (MO-SGE)**, a Temporal Fusion Transformer framework for cyanobacterial cell-count forecasting.
+Model definitions and loss functions for **Threshold-Aware Stage-Guided Experts for Management-Oriented Harmful Algal Bloom Forecasting**.
 
-## Repository scope
+## Scope
 
-This repository intentionally contains only the neural-network definitions, model-specific loss functions, and SHAP components used in the study. It does not include monitoring data, trained checkpoints, hyperparameter-search scripts, site-specific configuration, result files, plotting scripts, or cluster job files.
+This repository provides model implementations. Monitoring data, trained weights,
+preprocessing, training loops, hyperparameter-search jobs, results, and SHAP utilities
+are not included. It is not an end-to-end experiment reproduction package.
 
-## Model modules
+## Models
 
-| Module | Public class | Description |
-|---|---|---|
-| `models/stl.py` | `STL` | Single-task TFT regression with quantile loss |
-| `models/mtl.py` | `MTL` | Joint regression and three-class warning-stage classification |
-| `models/mtl_asl.py` | `MTLASL` | MTL model with multiclass asymmetric classification loss |
-| `models/sge_bce.py` | `SGEBCE` | Stage-guided experts with hierarchical binary gate supervision |
-| `models/sge_asl_as.py` | `SGEASLAS` | Stage-guided experts with asymmetric gate loss and adaptive stage-specific training |
+| Module | Class | Description |
+| --- | --- | --- |
+| `models/stl.py` | `STL` | Single-task TFT quantile regression |
+| `models/weighted_stl.py` | `WeightedSTL` | Same STL architecture with `StageWeightedQuantileLoss` |
+| `models/mtl.py` | `MTL` | Shared regression and warning-stage classification |
+| `models/mtl_asl.py` | `MTLASL` | MTL with asymmetric classification loss |
+| `models/sge_bce.py` | `SGEBCE` | Stage-guided experts with binary gate supervision |
+| `models/sge_asl_as.py` | `SGEASL` / `SGEASLAS` | Stage-guided experts with asymmetric gate supervision |
+| `models/uniform_sge_asl.py` | `UniformSGEASL` | Equal expert mixing in prediction and regression loss |
+| `models/xgboost_baseline.py` | `XGBoostBaseline` | Tabular gradient-boosting baseline |
 
-Each module preserves the `TFT` class name used in the original training code and additionally exports the descriptive alias shown above. The supporting TFT layers and the loss functions needed to distinguish the model variants are kept in their respective modules.
+`SGEASL` is exported from `models`; the historical `SGEASLAS` alias and module
+filename remain available. TFT modules retain the original `TFT` class name.
 
-## SHAP modules
+## Usage
 
-| Module | Contents |
-|---|---|
-| `explainability/shap_wrapper.py` | Scalar-output wrapper for regression, gate-probability, and expert-head targets |
-| `explainability/compute_shap.py` | Observed/stage sample masking and GradientExplainer computation |
-| `explainability/aggregate_shap.py` | Encoder/decoder aggregation, within-group normalization, ranking, and Stage 0 versus Stage 1-2 comparison |
+```python
+from models import STL, WeightedSTL, MTL, MTLASL, SGEBCE, SGEASL, UniformSGEASL
+from models.weighted_stl import StageWeightedQuantileLoss
+from models.uniform_sge_asl import hurdle3_quantile_loss_soft as uniform_loss
+from models.xgboost_baseline import XGBoostBaseline
+```
 
-The manuscript interpretation used the final soft-mixed median regression output (`yhat`), observed test samples, mean absolute SHAP values aggregated over encoder time steps, and normalization within each site-stage group.
+TFT constructors require feature mappings, categorical cardinalities, static,
+known-future and observed-input definitions, encoder length, quantiles, and backbone
+hyperparameters. Inputs have shape `(batch, encoder + decoder time, features)`.
+Use the feature order and preprocessing associated with the model being trained.
 
-## Inputs and outputs
+- **Weighted STL:** use the stage-weighted loss when fitting the unchanged STL
+  architecture. Pass the selected stage weights explicitly. Targets are on the
+  `log10(1 + C)` scale; the original training-code threshold comparisons are retained.
+- **Uniform SGE-ASL:** `y_quantiles` is the arithmetic mean of the three expert
+  outputs. Use this module's `uniform_loss`, not the parent routing loss, during
+  training. Gate outputs and ASL supervision remain present; stage weights are
+  retained. Use `beta_reg_true=0` for the reported formulation. ASL parameters are
+  arguments to the loss; the external training loop supplies any adaptive updates.
+- **SGE-BCE / SGE-ASL:** the original modules return gate logits and expert quantiles.
+  Prediction weights are `p0 = sigmoid(logit_low)`,
+  `p2 = (1 - p0) * sigmoid(logit_high_cond)`, and `p1 = 1 - p0 - p2`.
+  Combine the corresponding expert outputs with these weights.
+- **XGBoost:** features comprise 14 historical days, seven future temperature
+  inputs, and the first encoder day's season indicator. Pass observed targets only
+  and a validation `eval_set` to `fit`. Predictions are on the nonnegative
+  `log10(1 + C)` scale. Site-specific hyperparameter selection remains external.
 
-The model constructors accept the TFT feature definitions used during preprocessing, including column indices, static covariates, known and observed time-dependent variables, categorical cardinalities, encoder length, attention heads, hidden size, embedding dimension, dropout, and output quantiles.
+The published comparison used a seven-day lead time and the median quantile for
+TFT evaluation. Model classes alone do not select hyperparameters or checkpoints.
 
-The main forward outputs are:
+## Installation
 
-- **STL:** quantile regression tensor.
-- **MTL / MTL-ASL:** `y_q`, `cls_logits`, and attention information.
-- **SGE-BCE / SGE-ASL-AS:** hierarchical gate logits (`logit_low`, `logit_high_cond`), three expert quantile outputs (`y_low_q`, `y_mid_q`, `y_high_q`), and attention information.
+Python 3.10 or later:
 
-## Dependencies
+```bash
+pip install -r requirements.txt
+```
 
-- Python 3.10+
-- PyTorch
-- NumPy
-- pandas
-- SHAP
-
-## Data availability
-
-No study data or trained model weights are distributed in this code-only repository. Users must prepare tensors with the same feature order and preprocessing conventions used to train their own checkpoints.
-
-## Citation
-
-If this code is used in academic work, please cite the associated manuscript:
-
-> *Threshold-Aware Stage Guided Experts for Management-Oriented Harmful Algal Bloom Forecasting.*
+No study data or trained model weights are distributed here. Please cite the
+associated manuscript when using this code in academic work.

@@ -4,16 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mo-sge"
-version = "0.1.0"
-description = "Model classes and SHAP utilities for Management-Oriented Stage-Guided Experts"
+version = "0.2.0"
+description = "Model classes and losses for Management-Oriented Stage-Guided Experts"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.25.2,<2.6",
-    "pandas>=1.5",
-    "shap>=0.42",
+    "xgboost>=3.0,<4",
     "torch>=2.0",
 ]
 
 [tool.setuptools]
-packages = ["models", "explainability"]
+packages = ["models"]
