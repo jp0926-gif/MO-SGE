@@ -371,7 +371,7 @@ def multiclass_asymmetric_loss_with_logits(logits, targets, class_weights=None, 
 
 def mtl_reg_cls_loss(outputs, target_last_log, th1_log, th2_log, quantiles, lambda_cls=1.0, lambda_reg=1.0, class_weights=None, asl_mode='base', asl_gamma_pos=0.0, asl_gamma_neg=4.0, asl_clip=0.05, asl_margin=0.05):
     """
-    일반 MTL:
+    Multi-task loss with ASL:
     - regression: quantile loss
     - classification: one-vs-rest multiclass ASL
       0: <1000
