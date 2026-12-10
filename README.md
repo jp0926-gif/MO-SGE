@@ -2,6 +2,13 @@
 
 Model definitions and loss functions for **Threshold-Aware Stage-Guided Experts for Management-Oriented Harmful Algal Bloom Forecasting**.
 
+## Scope
+
+This repository provides model implementations and site-level data in `Data/`.
+The supplied data are preserved unchanged, including missing values.
+Trained weights, preprocessing, training loops, hyperparameter-search jobs, results,
+and SHAP utilities are not included.
+
 ## Models
 
 | Module | Class | Description |
@@ -54,8 +61,8 @@ TFT evaluation. Model classes alone do not select hyperparameters or checkpoints
 
 ## Adaptive ASL
 
-`models/adaptive_asl.py` provides `AdaptiveASL`, extracted from the supplied
-SGE-ASL training code and also usable with Uniform SGE-ASL. Initialize it once
+Both `models/sge_asl_as.py` and `models/uniform_sge_asl.py` include an
+`AdaptiveASL` controller with the same update rule. Initialize it once
 per training run with the site-specific starting `gamma_neg` (2, 3, or 4).
 Pass `controller.gamma_neg` as `g2_gamma_neg` to the existing loss function.
 After `optimizer.step()`, call `controller.update(outputs, target_last_log)`
@@ -69,7 +76,8 @@ If either group is absent from the batch, gamma is unchanged. The loss and
 model classes alone do not automatically invoke this update.
 
 ```python
-from models.adaptive_asl import AdaptiveASL
+from models.sge_asl_as import AdaptiveASL
+# For Uniform SGE-ASL: from models.uniform_sge_asl import AdaptiveASL
 controller = AdaptiveASL(gamma_neg=3.0)  # use the selected site initialization
 ```
 
