@@ -2,13 +2,6 @@
 
 Model definitions and loss functions for **Threshold-Aware Stage-Guided Experts for Management-Oriented Harmful Algal Bloom Forecasting**.
 
-## Scope
-
-This repository provides model implementations and site-level data in `Data/`.
-The supplied data are preserved unchanged, including missing values.
-Trained weights, preprocessing, training loops, hyperparameter-search jobs, results,
-and SHAP utilities are not included.
-
 ## Models
 
 | Module | Class | Description |
