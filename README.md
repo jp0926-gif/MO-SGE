@@ -4,9 +4,10 @@ Model definitions and loss functions for **Threshold-Aware Stage-Guided Experts 
 
 ## Scope
 
-This repository provides model implementations. Monitoring data, trained weights,
-preprocessing, training loops, hyperparameter-search jobs, results, and SHAP utilities
-are not included. It is not an end-to-end experiment reproduction package.
+This repository provides model implementations and site-level data in `Data/`.
+The supplied data are preserved unchanged, including missing values.
+Trained weights, preprocessing, training loops, hyperparameter-search jobs, results,
+and SHAP utilities are not included.
 
 ## Models
 
@@ -45,7 +46,7 @@ Use the feature order and preprocessing associated with the model being trained.
   outputs. Use this module's `uniform_loss`, not the parent routing loss, during
   training. Gate outputs and ASL supervision remain present; stage weights are
   retained. Use `beta_reg_true=0` for the reported formulation. ASL parameters are
-  arguments to the loss; the external training loop supplies any adaptive updates.
+  arguments to the loss; use `AdaptiveASL` below to update gate-2 asymmetry.
 - **SGE-BCE / SGE-ASL:** the original modules return gate logits and expert quantiles.
   Prediction weights are `p0 = sigmoid(logit_low)`,
   `p2 = (1 - p0) * sigmoid(logit_high_cond)`, and `p1 = 1 - p0 - p2`.
@@ -58,6 +59,27 @@ Use the feature order and preprocessing associated with the model being trained.
 The published comparison used a seven-day lead time and the median quantile for
 TFT evaluation. Model classes alone do not select hyperparameters or checkpoints.
 
+## Adaptive ASL
+
+`models/adaptive_asl.py` provides `AdaptiveASL`, extracted from the supplied
+SGE-ASL training code and also usable with Uniform SGE-ASL. Initialize it once
+per training run with the site-specific starting `gamma_neg` (2, 3, or 4).
+Pass `controller.gamma_neg` as `g2_gamma_neg` to the existing loss function.
+After `optimizer.step()`, call `controller.update(outputs, target_last_log)`
+using the same forward outputs and **observed-target samples only**. Do not
+call `update` during validation or inference. Preserve the controller across epochs.
+
+The update is `gamma_neg += 0.01 * (0 - delta_p)`, clipped to [1, 6], where
+`delta_p` is the mean high-stage probability for observed high-stage samples
+minus the mean correct-class probability for observed mid-stage samples.
+If either group is absent from the batch, gamma is unchanged. The loss and
+model classes alone do not automatically invoke this update.
+
+```python
+from models.adaptive_asl import AdaptiveASL
+controller = AdaptiveASL(gamma_neg=3.0)  # use the selected site initialization
+```
+
 ## Installation
 
 Python 3.10 or later:
@@ -66,5 +88,5 @@ Python 3.10 or later:
 pip install -r requirements.txt
 ```
 
-No study data or trained model weights are distributed here. Please cite the
-associated manuscript when using this code in academic work.
+Trained model weights are not distributed here. Please cite the associated
+manuscript when using these data or code in academic work.
