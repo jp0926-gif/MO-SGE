@@ -402,3 +402,4 @@ def mtl_reg_cls_loss(outputs, target_last_log, th1_log, th2_log, quantiles, lamb
 MTLASL = TFT
 
 __all__ = ['GLU', 'TemporalLayer', 'GatedResidualNetwork', 'VariableSelectionNetwork', 'ScaledDotProductAttention', 'InterpretableMultiHeadAttention', 'QuantileLoss', 'TFT', 'make_class_weights_h7', 'multiclass_asymmetric_loss_with_logits', 'mtl_reg_cls_loss', 'MTLASL']
+
