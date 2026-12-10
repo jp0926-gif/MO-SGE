@@ -318,3 +318,4 @@ class TFT(nn.Module):
 STL = TFT
 
 __all__ = ['GLU', 'TemporalLayer', 'GatedResidualNetwork', 'VariableSelectionNetwork', 'ScaledDotProductAttention', 'InterpretableMultiHeadAttention', 'QuantileLoss', 'TFT', 'STL']
+
